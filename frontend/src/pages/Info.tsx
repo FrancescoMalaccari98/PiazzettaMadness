@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { BadgeInfo, CalendarDays, Timer, Shield, Target, AlertTriangle, MessageSquare, Trophy } from "lucide-react";
+import { useActiveEdition } from "../hooks/useActiveEdition";
 
 function Section({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
   return (
@@ -18,6 +19,7 @@ function Section({ icon: Icon, title, children }: { icon: React.ElementType; tit
 }
 
 export function Info() {
+  const edition = useActiveEdition();
   return (
     <div className="pt-32 pb-20">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
@@ -34,7 +36,7 @@ export function Info() {
               Info & Rules
             </h1>
             <p className="text-base sm:text-xl font-sans text-zinc-400">
-              Regolamento Ufficiale — Piazzetta Madness 2026
+              Regolamento Ufficiale — {edition.name}
             </p>
           </div>
         </div>
@@ -68,7 +70,7 @@ export function Info() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="bg-zinc-950 border border-zinc-800 p-4">
                 <p className="font-display text-xs uppercase tracking-widest text-zinc-500 mb-1">Date</p>
-                <p className="text-white font-bold">8, 9, 10 e 11 Luglio 2026</p>
+                <p className="text-white font-bold">8, 9, 10 e 11 Luglio 2027</p>
               </div>
               <div className="bg-zinc-950 border border-zinc-800 p-4">
                 <p className="font-display text-xs uppercase tracking-widest text-zinc-500 mb-1">Luogo</p>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { Calendar, MapPin, Trophy, BarChart2, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useActiveEdition } from "../hooks/useActiveEdition";
 
 const MAPS_URL = "https://maps.app.goo.gl/5kgGKRw5Hm3LJHbn9";
 
@@ -136,6 +137,7 @@ function PulseStat({ label, value }: { label: string; value: string }) {
 }
 
 export function Home() {
+  const edition = useActiveEdition();
   const [kickoffState, setKickoffState] = useState<{ target: Date; show: boolean } | null>(null);
   const [allMatches, setAllMatches] = useState<HomeMatch[]>([]);
   const [homeStats, setHomeStats] = useState<HomeStats | null>(null);
@@ -148,8 +150,11 @@ export function Home() {
       .then((matches: HomeMatch[] | null) => {
         if (!matches?.length) return;
         setAllMatches(matches);
-        const first = matches.find(m => m.date);
-        if (first) setKickoffState(getKickoffState(first.date));
+        // kickoffState NON viene impostato di proposito: nel DB ci sono solo le
+        // partite 2026 (già giocate), che farebbero nascondere il countdown.
+        // Il countdown resta fisso sul fallbackTarget (6 Lug 2027) finché non
+        // vengono inserite le partite della prossima edizione — a quel punto
+        // rimettere: `const first = matches.find(m => m.date); if (first) setKickoffState(getKickoffState(first.date));`
       })
       .catch(() => {});
 
@@ -203,12 +208,10 @@ export function Home() {
   const galleryPrev = () => setGalleryGroup(g => (g - 1 + galleryTotalGroups) % galleryTotalGroups);
 
 
-  const fallbackTarget = (() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const t = new Date(y, 6, 8, 21, 0, 0); // 8 Lug 21:00
-    return t > now ? t : new Date(y + 1, 6, 8, 21, 0, 0);
-  })();
+  // Override manuale: prossima edizione 6 Luglio 2027. Il DB ha ancora le partite
+  // 2026 (data passata) — ignorate finché non ci sono le partite 2027, vedi sopra
+  // dove kickoffState non viene più impostato dal fetch di /api-web/partite.
+  const fallbackTarget = new Date(2027, 6, 6, 21, 0, 0); // 6 Lug 2027, 21:00
   const countdown = useCountdown(kickoffState?.target ?? fallbackTarget);
   return (
     <div className="w-full">
@@ -352,7 +355,7 @@ export function Home() {
               <CountdownUnit value={countdown.seconds} label="Secondi" pulse />
             </div>
             <p className="font-mono text-xs text-zinc-700 mt-8 tracking-widest">
-              ESTATE 2026 — PORTO POTENZA PICENA
+              ESTATE {edition.year} — PORTO POTENZA PICENA
             </p>
           </div>
         </section>
