@@ -27,7 +27,9 @@ function useDisposable<T extends { dispose(): void }>(make: () => T, deps: unkno
 const emissiveMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 function Floor({ quality }: { quality: QualityLevel }) {
-  const court = useDisposable<Texture>(() => courtTexture(quality === "low" ? 1024 : 2048), [quality]);
+  const courtSize = quality === "low" ? 1024 : 2048;
+  // dipende dalla dimensione: il passaggio high → medium non la ridisegna
+  const court = useDisposable<Texture>(() => courtTexture(courtSize), [courtSize]);
   const ground = useDisposable<Texture>(groundTexture, []);
   const shadows = quality !== "low";
   return (
