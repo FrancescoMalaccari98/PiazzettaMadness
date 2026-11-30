@@ -152,7 +152,7 @@ export function PiazzettaVerde({ quality }: { quality: QualityLevel }) {
   const low = quality === "low";
   const shadows = !low;
   return (
-    <group>
+    <group name="piazzetta-env">
       <color attach="background" args={[PALETTE.fog]} />
       <fog attach="fog" args={[PALETTE.fog, 26, 95]} />
       <Sky stars={low ? 180 : 450} />

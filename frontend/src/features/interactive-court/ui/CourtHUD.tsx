@@ -203,7 +203,6 @@ export function CourtHUD({ onSkip, onNavigate }: { onSkip: () => void; onNavigat
                     data-hoop-id={h.id}
                     data-soon={!h.route || undefined}
                     data-lit={hoveredId === h.id || undefined}
-                    aria-label={`Tira a ${spoken(h)}: ${h.description}`}
                     aria-keyshortcuts={String(i + 1)}
                     onClick={() => courtActions.shoot(h.id)}
                     onPointerEnter={() => canRotate && courtActions.hover(h.id)}
@@ -211,9 +210,11 @@ export function CourtHUD({ onSkip, onNavigate }: { onSkip: () => void; onNavigat
                     onFocus={() => canRotate && courtActions.hover(h.id)}
                     onBlur={() => canRotate && courtActions.hover(null)}
                   >
-                    <kbd className="pmx-key" aria-hidden="true">{i + 1}</kbd>
+                    <kbd className="pmx-key">{i + 1}</kbd>
                     {h.live && <span className="pmx-live-dot" aria-hidden="true" />}
                     <span className="pmx-hoop-name">{h.label}</span>
+                    {/* il nome accessibile inizia col testo visibile (WCAG 2.5.3) */}
+                    <span className="pmx-sr">: {h.description}</span>
                   </button>
                 </li>
               ))}

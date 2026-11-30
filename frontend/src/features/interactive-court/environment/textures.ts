@@ -303,7 +303,7 @@ export function bannerAtlas(): CanvasTexture {
   draw();
 
   if (typeof FontFace !== "undefined") {
-    new FontFace("PMBasketballEnv", "url(/assets/Basketball.woff2)")
+    new FontFace("PMBasketballEnv", `url(${"/assets/Basketball.woff2"})`)
       .load()
       .then(f => {
         document.fonts.add(f);
