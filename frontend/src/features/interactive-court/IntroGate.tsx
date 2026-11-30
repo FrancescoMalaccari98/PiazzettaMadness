@@ -44,6 +44,18 @@ function useFullscreenPage() {
   }, []);
 }
 
+/** Fallback mentre arriva il chunk 3D: CourtHUD non c'è ancora, quindi Esc va ascoltato qui. */
+function ChunkLoading({ onSkip }: { onSkip: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onSkip();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onSkip]);
+  return <CourtLoader progress={0} onSkip={onSkip} />;
+}
+
 function CourtOverlay({ onExit, onFail }: { onExit: (route: string) => void; onFail: () => void }) {
   // un lazy nuovo a ogni apertura: un download fallito non resta in cache in React
   const [Experience] = useState(() => lazy(importExperience));
@@ -64,7 +76,7 @@ function CourtOverlay({ onExit, onFail }: { onExit: (route: string) => void; onF
     >
       {supported && (
         <CourtErrorBoundary onError={onFail}>
-          <Suspense fallback={<CourtLoader progress={0} onSkip={skip} />}>
+          <Suspense fallback={<ChunkLoading onSkip={skip} />}>
             <Experience onExit={onExit} onFail={onFail} />
           </Suspense>
         </CourtErrorBoundary>

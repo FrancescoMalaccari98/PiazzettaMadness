@@ -7,7 +7,6 @@ import {
 } from "three";
 import type { QualityLevel } from "../state/store";
 import { PALETTE, toon } from "./palette";
-import { DebugCam } from "./DebugCam";
 import { People } from "./People";
 import { Sky } from "./Sky";
 import { Trees } from "./Trees";
@@ -163,7 +162,6 @@ export function PiazzettaVerde({ quality }: { quality: QualityLevel }) {
       <Trees low={low} shadows={quality === "high"} />
       <People quality={quality} />
       <Glows />
-      <DebugCam />
     </group>
   );
 }

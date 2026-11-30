@@ -19,8 +19,10 @@ export const FONTS = {
 
 /** Millisecondi. */
 export const DURATIONS = {
-  /** chiusura dell'iride nella transizione (parte con phase "transition") */
-  iris: 850,
+  /** attesa da phase "transition" prima che l'iride compaia (il volo di camera si vede) */
+  irisDelay: 850,
+  /** chiusura dell'iride: finisce a 1300 ms, prima di finish() a 1400 ms (game/runtime.ts) */
+  iris: 450,
   /** dissolvenza della transizione con movimento ridotto */
   irisReduced: 300,
   tutorial: 6500,

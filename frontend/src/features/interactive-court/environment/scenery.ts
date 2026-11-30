@@ -89,7 +89,7 @@ export function bannerGeometry(): BufferGeometry {
     quad("flag", x, 2.25, z, 0.85, 2.7, ry + Math.PI);
   }
   // insegna del bar
-  quad("bar", BAR[0] - 1.72, 2.72, BAR[2], 2.1, 0.8, posX);
+  quad("bar", BAR[0] - 1.97, 2.5, BAR[2], 1.7, 0.7, posX);
 
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));

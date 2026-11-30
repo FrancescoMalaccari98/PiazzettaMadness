@@ -20,7 +20,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.pmx-ui button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+/* :where → specificità minima, così le classi (.pmx-skip ecc.) possono cambiare font e colore */
+:where(.pmx-ui) button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .pmx-ui ul { list-style: none; }
 .pmx-ui :focus-visible { outline: 3px solid var(--y); outline-offset: 3px; }
 
@@ -185,7 +186,8 @@
 @property --pmx-r { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
 
 .pmx-transition { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; }
-.pmx-transition > div { position: absolute; inset: 0; }
+/* !important: le scorciatoie `animation` qui sotto azzererebbero il ritardo */
+.pmx-transition > div { position: absolute; inset: 0; animation-delay: var(--pmx-delay) !important; }
 .pmx-iris {
   --pmx-r: 0px;
   background: radial-gradient(circle at 50% 50%,

@@ -177,7 +177,8 @@ export default function InteractiveCourtExperience({
         <ShadowSync enabled={shadows} />
         {import.meta.env.DEV && <DevHook />}
       </Canvas>
-      {phase !== "loading" && <CourtHUD onSkip={skip} onNavigate={exit} />}
+      {/* sempre montato: in "loading" non disegna nulla ma ascolta già Esc */}
+      <CourtHUD onSkip={skip} onNavigate={exit} />
       <AnimatePresence>{phase === "loading" && <LoadingScreen onSkip={skip} />}</AnimatePresence>
       <TransitionOverlay />
     </div>

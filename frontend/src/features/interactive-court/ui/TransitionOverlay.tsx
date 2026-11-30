@@ -15,7 +15,13 @@ export function TransitionOverlay() {
       className="pmx-ui pmx-transition"
       data-reduced={reduced || undefined}
       aria-hidden="true"
-      style={{ zIndex: Z.transition, "--pmx-dur": `${reduced ? DURATIONS.irisReduced : DURATIONS.iris}ms` } as CSSProperties}
+      style={
+        {
+          zIndex: Z.transition,
+          "--pmx-dur": `${reduced ? DURATIONS.irisReduced : DURATIONS.iris}ms`,
+          "--pmx-delay": `${reduced ? 0 : DURATIONS.irisDelay}ms`,
+        } as CSSProperties
+      }
     >
       {!reduced && (
         <>
