@@ -189,7 +189,7 @@ function Hoop({ view, hoop }: { view: ViewConfig; hoop: HoopConfig }) {
     const lit = on && hoop.route && (s.hoveredHoopId === hoop.id || isTarget);
     a.hl = MathUtils.damp(a.hl, lit ? 1 : 0, 14, dt);
     const swishAge = fx.swishId === hoop.id ? t - fx.swishAt : 99;
-    const flash = swishAge < 0.7 ? Math.exp(-swishAge * 5) : 0;
+    const flash = swishAge < 1.1 ? Math.exp(-swishAge * 3) : 0;
     // appena emerso il canestro mobile "si accende"
     const ignite = !real && on ? Math.max(0, 1 - Math.abs(a.t - 0.85) * 5) : 0;
     mats.rim.emissiveIntensity = (hoop.route ? 0.25 : 0.04) + a.hl * 1.1 + flash * 2 + ignite;
@@ -206,10 +206,10 @@ function Hoop({ view, hoop }: { view: ViewConfig; hoop: HoopConfig }) {
       head.current.rotation.y = age < 0.8 && !reduced ? Math.sin(age * 20) * 0.22 * Math.exp(-age * 4.5) : 0;
     }
 
-    // contatto col ferro
-    if (rimGroup.current) {
-      rimGroup.current.rotation.x = swishAge < 0.6 ? Math.sin(swishAge * 30) * 0.07 * Math.exp(-swishAge * 8) : 0;
-    }
+    // contatto col ferro: il ferro cede in avanti e il tabellone sobbalza
+    const jolt = swishAge < 0.9 && !reduced ? Math.sin(swishAge * 24) * Math.exp(-swishAge * 5.5) : 0;
+    if (rimGroup.current) rimGroup.current.rotation.x = jolt * 0.16;
+    if (head.current) head.current.position.y = -jolt * 0.045;
 
     // retina: swish procedurale
     const animating = swishAge < 1.4;
@@ -217,17 +217,17 @@ function Hoop({ view, hoop }: { view: ViewConfig; hoop: HoopConfig }) {
       a.netDirty = animating;
       const pos = netGeo.attributes.position as BufferAttribute;
       const arr = pos.array as Float32Array;
-      const decay = animating ? Math.exp(-swishAge * 3.2) : 0;
+      const decay = animating ? Math.exp(-swishAge * 2.4) : 0;
       for (let i = 0; i < arr.length; i += 3) {
         const bx = netBase[i];
         const by = netBase[i + 1];
         const bz = netBase[i + 2];
         const k = -by / NET_HEIGHT; // 0 in alto, 1 in fondo
-        const d = (k - swishAge * 4) * 3.5;
-        const bulge = 1 + (animating ? 0.4 * Math.exp(-d * d) : 0);
+        const d = (k - swishAge * 3) * 3; // il "rigonfiamento" della palla scende
+        const bulge = 1 + (animating ? 0.75 * Math.exp(-d * d) : 0);
         const radial = k < 0.05 ? 1 : bulge;
-        arr[i] = bx * radial + Math.sin(swishAge * 15) * 0.05 * decay * k;
-        arr[i + 1] = by * (1 + Math.sin(swishAge * 19) * 0.35 * decay * k);
+        arr[i] = bx * radial + Math.sin(swishAge * 14) * 0.12 * decay * k;
+        arr[i + 1] = by * (1 + Math.sin(swishAge * 17) * 0.52 * decay * k);
         arr[i + 2] = bz * radial;
       }
       pos.needsUpdate = true;
