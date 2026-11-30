@@ -50,4 +50,6 @@ Prototipo precedente (`src/court/`, ora rimosso): secondo i suoi commenti fu ric
 
 ## Stato verifica visiva
 
-Il 2026-11-30 lo scenario non è ancora stato controllato a schermo (disco pieno); è passato solo il type check.
+2026-11-30: controllate a schermo le 4 visuali desktop (1280×800) e 2 mobile emulate (390×844), Chrome headless su Mac. Nessuna prova su smartphone reale.
+
+Aggiunte dopo il controllo, entrambe adattamenti creativi: bandierine colorate tra i fari dei lati lunghi; fari portati a 8 (4 agli angoli, 4 intermedi), perché la foto ne mostra più di quattro ma non se ne ricava la posizione esatta.

@@ -145,7 +145,8 @@ export default function InteractiveCourtExperience({
   return (
     <div className="absolute inset-0">
       <Canvas
-        shadows={shadows}
+        // "percentage" = PCFShadowMap: il default PCFSoft è deprecato in three 0.187
+        shadows={shadows ? "percentage" : false}
         dpr={[1, maxDpr(quality, isTouch)]}
         frameloop={hidden ? "never" : "always"}
         camera={{ fov: 60, near: 0.05, far: 600, position: PLAYER_EYE }}
