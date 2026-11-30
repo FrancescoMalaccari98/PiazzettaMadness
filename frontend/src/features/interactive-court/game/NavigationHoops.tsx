@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, CylinderGeometry, DoubleSide, Group, MathUtils,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector3,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, MathUtils,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Quaternion, Vector3,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PALETTE } from "../environment/palette";
 import { VIEWS, type HoopConfig, type ViewConfig } from "../config/hoops";
 import { courtActions, courtStore, useCourtStore } from "../state/store";
@@ -16,21 +17,17 @@ import { BRAND_BLUE, BRAND_ORANGE, netTexture, portableBoardTexture, realBoardTe
 
 // ── Geometrie e materiali condivisi ─────────────────────────
 const BOX = new BoxGeometry(1, 1, 1);
-const CYL = new CylinderGeometry(1, 1, 1, 14);
+const CYL = new CylinderGeometry(1, 1, 1, 10);
 const PLANE = new PlaneGeometry(1, 1);
-const RIM_GEO = new TorusGeometry(RIM_RADIUS, 0.022, 10, 40);
-const GLOW_GEO = new TorusGeometry(RIM_RADIUS, 0.065, 10, 40);
+const GLOW_GEO = new TorusGeometry(RIM_RADIUS, 0.065, 8, 28);
 const NET_HEIGHT = 0.42;
 
 const std = (color: string, extra: Partial<ConstructorParameters<typeof MeshStandardMaterial>[0]> = {}) =>
   new MeshStandardMaterial({ color, roughness: 0.65, ...extra });
 
 const MAT = {
-  pole: std(PALETTE.steel, { metalness: 0.5, roughness: 0.45 }),
-  redPad: std(PALETTE.padRed, { emissive: "#3a0708" }),
-  bluePad: std(BRAND_BLUE, { emissive: "#0a1c3c" }),
+  stand: new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2, emissive: "#0b0b12" }),
   orange: std(BRAND_ORANGE, { emissive: "#4a1c06" }),
-  dark: std("#23262e", { roughness: 0.8 }),
   boardBack: std("#c9ccd4"),
   hit: new MeshBasicMaterial({ visible: false }),
 };
@@ -48,49 +45,65 @@ function getBoardMats() {
 type V3 = [number, number, number];
 const Y = new Vector3(0, 1, 0);
 
+/** Copia colorata e trasformata, pronta per essere fusa. */
+function part(src: BufferGeometry, color: string, pos: V3, scale: V3 = [1, 1, 1], quat = new Quaternion()) {
+  const g = src.clone().applyMatrix4(new Matrix4().compose(new Vector3(...pos), quat, new Vector3(...scale)));
+  const c = new Color(color);
+  const col = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < col.length; i += 3) c.toArray(col, i);
+  g.setAttribute("color", new BufferAttribute(col, 3));
+  return g;
+}
+
 /** Cilindro fra due punti (pali e bracci). */
-function Tube({ a, b, r, mat }: { a: V3; b: V3; r: number; mat: MeshStandardMaterial }) {
-  const { pos, rot, len } = useMemo(() => {
-    const va = new Vector3(...a);
-    const dir = new Vector3(...b).sub(va);
-    const len = dir.length();
-    const pos = va.addScaledVector(dir, 0.5);
-    const m = new Mesh();
-    m.quaternion.setFromUnitVectors(Y, dir.normalize());
-    return { pos, rot: m.quaternion, len };
-  }, [a, b]);
-  return <mesh geometry={CYL} material={mat} position={pos} quaternion={rot} scale={[r, len, r]} castShadow />;
+function tube(a: V3, b: V3, r: number, color: string) {
+  const dir = new Vector3(...b).sub(new Vector3(...a));
+  const len = dir.length();
+  const mid = new Vector3(...a).addScaledVector(dir, 0.5).toArray() as V3;
+  return part(CYL, color, mid, [r, len, r], new Quaternion().setFromUnitVectors(Y, dir.normalize()));
 }
 
-/** Struttura di sostegno. rimY in unità locali del canestro. */
-function Stand({ real, rimY }: { real: boolean; rimY: number }) {
-  const parts = useMemo(() => {
-    const neck: V3 = real ? [0, rimY - 0.45, -1.45] : [0, rimY - 0.3, -1.0];
-    const foot: V3 = real ? [0, 0, -1.55] : [0, 0.3, -1.35];
-    const board: V3 = [0, rimY + 0.2, -0.43];
-    const lo: V3 = [0, rimY - 0.05, -0.43];
-    const padTop = new Vector3(...foot).lerp(new Vector3(...neck), real ? 0.62 : 0.5).toArray() as V3;
-    return { neck, foot, board, lo, padTop };
-  }, [real, rimY]);
+const standCache = new Map<string, BufferGeometry>();
 
-  return (
-    <group>
-      <Tube a={parts.foot} b={parts.neck} r={0.085} mat={MAT.pole} />
-      <Tube a={parts.neck} b={parts.board} r={0.055} mat={MAT.pole} />
-      <Tube a={parts.neck} b={parts.lo} r={0.035} mat={MAT.pole} />
-      <Tube a={parts.foot} b={parts.padTop} r={0.17} mat={real ? MAT.redPad : MAT.bluePad} />
-      {!real && (
-        <group>
-          {/* base zavorrata con fascia arancio */}
-          <mesh geometry={BOX} material={MAT.dark} position={[0, 0.17, -1.35]} scale={[1.05, 0.34, 0.75]} castShadow />
-          <mesh geometry={BOX} material={MAT.orange} position={[0, 0.24, -0.97]} scale={[1.07, 0.1, 0.04]} />
-          <mesh geometry={CYL} material={MAT.pole} position={[-0.46, 0.09, -0.98]} rotation-z={Math.PI / 2} scale={[0.09, 0.1, 0.09]} />
-          <mesh geometry={CYL} material={MAT.pole} position={[0.46, 0.09, -0.98]} rotation-z={Math.PI / 2} scale={[0.09, 0.1, 0.09]} />
-        </group>
-      )}
-    </group>
-  );
+/** Struttura di sostegno (una sola draw call), condivisa fra canestri uguali. */
+function standGeometry(real: boolean, rimY: number) {
+  const key = `${real}_${rimY.toFixed(3)}`;
+  let geo = standCache.get(key);
+  if (geo) return geo;
+  const neck: V3 = real ? [0, rimY - 0.45, -1.45] : [0, rimY - 0.3, -1.0];
+  const foot: V3 = real ? [0, 0, -1.55] : [0, 0.3, -1.35];
+  const padTop = new Vector3(...foot).lerp(new Vector3(...neck), real ? 0.62 : 0.5).toArray() as V3;
+  const parts = [
+    tube(foot, neck, 0.085, PALETTE.steel),
+    tube(neck, [0, rimY + 0.2, -0.43], 0.055, PALETTE.steel),
+    tube(neck, [0, rimY - 0.05, -0.43], 0.035, PALETTE.steel),
+    tube(foot, padTop, 0.17, real ? PALETTE.padRed : BRAND_BLUE),
+  ];
+  if (!real) {
+    // base zavorrata con fascia arancio e ruote
+    const wheel = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
+    parts.push(
+      part(BOX, "#23262e", [0, 0.17, -1.35], [1.05, 0.34, 0.75]),
+      part(BOX, BRAND_ORANGE, [0, 0.24, -0.97], [1.07, 0.1, 0.04]),
+      part(CYL, PALETTE.steel, [-0.46, 0.09, -0.98], [0.09, 0.1, 0.09], wheel),
+      part(CYL, PALETTE.steel, [0.46, 0.09, -0.98], [0.09, 0.1, 0.09], wheel),
+    );
+  }
+  geo = mergeGeometries(parts);
+  parts.forEach(x => x.dispose());
+  standCache.set(key, geo);
+  return geo;
 }
+
+/** Ferro + attacco al tabellone, con origine al centro del ferro. */
+const RIM_MERGED = (() => {
+  const torus = new TorusGeometry(RIM_RADIUS, 0.022, 8, 28).rotateX(Math.PI / 2);
+  const bracket = new BoxGeometry(0.16, 0.08, 0.15).translate(0, -0.02, -0.305);
+  const g = mergeGeometries([torus, bracket]);
+  torus.dispose();
+  bracket.dispose();
+  return g;
+})();
 
 type HoopState = "idle" | "hover" | "target" | "inactive";
 
@@ -127,7 +140,7 @@ function Hoop({ view, hoop }: { view: ViewConfig; hoop: HoopConfig }) {
   );
 
   const netGeo = useMemo(() => {
-    const g = new CylinderGeometry(RIM_RADIUS * 0.97, RIM_RADIUS * 0.62, NET_HEIGHT, 24, 8, true);
+    const g = new CylinderGeometry(RIM_RADIUS * 0.97, RIM_RADIUS * 0.62, NET_HEIGHT, 18, 6, true);
     g.translate(0, -NET_HEIGHT / 2, 0);
     return g;
   }, []);
@@ -247,15 +260,14 @@ function Hoop({ view, hoop }: { view: ViewConfig; hoop: HoopConfig }) {
   return (
     <group position={[place.x, 0, place.z]} rotation-y={place.rotY} scale={place.scale}>
       <group ref={root} visible={real}>
-        <Stand real={real} rimY={rimY} />
+        <mesh geometry={standGeometry(real, rimY)} material={MAT.stand} castShadow />
         <group ref={head}>
           {/* tabellone */}
-          <mesh geometry={BOX} material={real ? MAT.boardBack : MAT.orange} position={[0, boardY, -0.41]} scale={[bw + 0.04, bh + 0.04, 0.05]} castShadow />
+          <mesh geometry={BOX} material={real ? MAT.boardBack : MAT.orange} position={[0, boardY, -0.41]} scale={[bw + 0.04, bh + 0.04, 0.05]} />
           <mesh geometry={PLANE} material={real ? board.real : board.portable} position={[0, boardY, -0.38]} scale={[bw, bh, 1]} />
-          {/* attacco e ferro */}
-          <mesh geometry={BOX} material={mats.rim} position={[0, rimY - 0.02, -0.305]} scale={[0.16, 0.08, 0.15]} />
+          {/* ferro, bagliore e retina */}
           <group ref={rimGroup} position={[0, rimY, 0]}>
-            <mesh geometry={RIM_GEO} material={mats.rim} rotation-x={Math.PI / 2} />
+            <mesh geometry={RIM_MERGED} material={mats.rim} />
             <mesh ref={glow} geometry={GLOW_GEO} material={mats.glow} rotation-x={Math.PI / 2} visible={false} />
             <mesh geometry={netGeo} material={mats.net} />
           </group>

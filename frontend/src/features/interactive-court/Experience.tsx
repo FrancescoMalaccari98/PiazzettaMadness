@@ -120,6 +120,8 @@ export default function InteractiveCourtExperience({
     (route: string) => {
       if (exited.current) return;
       exited.current = true;
+      // uscendo, R3F forza la perdita del contesto: non deve sembrare un guasto
+      removeContextListener.current?.();
       onExit(route);
     },
     [onExit],
@@ -155,6 +157,9 @@ export default function InteractiveCourtExperience({
           const canvas = gl.domElement;
           const onLost = (event: Event) => {
             event.preventDefault();
+            // dopo un'uscita o a canvas già smontato (es. "indietro") è la normale
+            // liberazione delle risorse, non un errore: niente ritorno forzato a "/"
+            if (exited.current || !canvas.isConnected) return;
             onFail?.();
           };
           canvas.addEventListener("webglcontextlost", onLost);

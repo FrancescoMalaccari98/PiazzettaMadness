@@ -23,8 +23,10 @@ export function Players() {
     api.getEditions()
       .then(list => {
         if (cancelled) return;
-        setEditions(list);
-        setSelectedEditionId(list.find(edition => edition.is_default)?.id ?? list[0]?.id ?? null);
+        // null se /api-web/editions non esiste sul backend: senza guardia la pagina resta bianca
+        const safe = list ?? [];
+        setEditions(safe);
+        setSelectedEditionId(safe.find(edition => edition.is_default)?.id ?? safe[0]?.id ?? null);
       })
       .catch(() => {})
       .finally(() => {

@@ -1,9 +1,11 @@
 // Mani e avambracci cartoon procedurali + pose a keyframe (spazio camera).
 // Convenzione mano: dita verso +Y, palmo verso +Z; mano destra = pollice a +X.
 import {
-  BoxGeometry, CapsuleGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial,
-  Quaternion, SphereGeometry, TorusGeometry, Vector3,
+  Bone, BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, Color, CylinderGeometry, Group,
+  MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, SphereGeometry,
+  TorusGeometry, Vector3,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BRAND_ORANGE } from "./textures";
 
 export const BALL_RADIUS = 0.1;
@@ -28,72 +30,93 @@ function roundedBox(w: number, h: number, d: number, r: number) {
 
 // ── Modello ─────────────────────────────────────────────────
 export type HandModel = {
-  hand: Group;
+  hand: SkinnedMesh;
   /** articolazioni: [dito][falange] */
-  joints: Group[][];
-  thumb: Group[];
+  joints: Bone[][];
+  thumb: Bone[];
   arm: Group;
   armSkin: Mesh;
-  band: Group;
-  sleeve: Group;
+  band: Mesh;
+  sleeve: Mesh;
 };
 
 export function createHandKit() {
-  const skin = new MeshStandardMaterial({ color: "#dc9a70", roughness: 0.62, emissive: "#3b1c0e", emissiveIntensity: 0.55 });
-  const nail = new MeshStandardMaterial({ color: "#efbfa4", roughness: 0.35, emissive: "#3b1c0e", emissiveIntensity: 0.4 });
-  const jersey = new MeshStandardMaterial({ color: BRAND_ORANGE, roughness: 0.8, emissive: "#4a1c06", emissiveIntensity: 0.6 });
-  const white = new MeshStandardMaterial({ color: "#f5f3ee", roughness: 0.85, emissive: "#333333", emissiveIntensity: 0.4 });
+  // un solo materiale a colori per vertice: pelle, unghie, maglia e righe
+  const std = (emissive: string, emissiveIntensity: number, roughness: number) =>
+    new MeshStandardMaterial({ vertexColors: true, roughness, emissive, emissiveIntensity });
+  const skin = std("#3b1c0e", 0.55, 0.6);
+  const cloth = std("#4a1c06", 0.45, 0.82);
+  const SKIN = new Color("#dc9a70");
+  const NAIL = new Color("#efbfa4");
+  const JERSEY = new Color(BRAND_ORANGE);
+  const WHITE = new Color("#f5f3ee");
 
-  const geos: { dispose(): void }[] = [];
-  const keep = <T extends { dispose(): void }>(g: T) => (geos.push(g), g);
-  const palmGeo = keep(roundedBox(0.086, 0.092, 0.036, 0.017));
-  const ball = keep(new SphereGeometry(1, 14, 10));
-  const wristGeo = keep(new CapsuleGeometry(0.029, 0.03, 6, 14));
-  const foreGeo = keep(new CylinderGeometry(0.029, 0.047, 1, 18, 1, true));
-  const bandGeo = keep(new CylinderGeometry(0.034, 0.0355, 0.04, 20));
-  const stripeGeo = keep(new TorusGeometry(0.035, 0.0035, 8, 24));
-  const sleeveGeo = keep(new CylinderGeometry(0.049, 0.056, 0.13, 20));
-  const capsules = new Map<string, CapsuleGeometry>();
-  const capsule = (r: number, len: number) => {
-    const k = `${r}_${len}`;
-    let g = capsules.get(k);
-    if (!g) capsules.set(k, (g = keep(new CapsuleGeometry(r, len, 5, 10))));
+  const geos: BufferGeometry[] = [];
+  const skeletons: Skeleton[] = [];
+  const keep = (g: BufferGeometry) => (geos.push(g), g);
+
+  /** copia trasformata della geometria, con colore (e osso, per lo skinning) */
+  const part = (src: BufferGeometry, color: Color, matrix: Matrix4, bone = -1) => {
+    const g = src.clone().applyMatrix4(matrix);
+    const n = g.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) color.toArray(col, i * 3);
+    g.setAttribute("color", new BufferAttribute(col, 3));
+    if (bone >= 0) {
+      const idx = new Uint16Array(n * 4);
+      const w = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        idx[i * 4] = bone;
+        w[i * 4] = 1;
+      }
+      g.setAttribute("skinIndex", new BufferAttribute(idx, 4));
+      g.setAttribute("skinWeight", new BufferAttribute(w, 4));
+    }
     return g;
   };
-
-  const mesh = (geo: Mesh["geometry"], mat: MeshStandardMaterial, parent: Group, x = 0, y = 0, z = 0) => {
-    const m = new Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.frustumCulled = false;
-    parent.add(m);
-    return m;
+  const merge = (parts: BufferGeometry[]) => {
+    const g = keep(mergeGeometries(parts));
+    parts.forEach(x => x.dispose());
+    return g;
   };
+  const at = (x: number, y: number, z: number, sx = 1, sy = sx, sz = sx) =>
+    new Matrix4().compose(new Vector3(x, y, z), new Quaternion(), new Vector3(sx, sy, sz));
 
-  /** catena di falangi arrotondate */
-  const chain = (parent: Group, lens: number[], r: number) => {
-    const joints: Group[] = [];
-    let p = parent;
-    lens.forEach((len, i) => {
-      const j = new Group();
-      if (i) j.position.y = lens[i - 1];
-      p.add(j);
-      const rr = r * (1 - i * 0.1);
-      mesh(capsule(rr, len), skin, j, 0, len / 2, 0);
-      mesh(ball, skin, j).scale.setScalar(rr * 1.08); // nocca
-      if (i === lens.length - 1) mesh(ball, nail, j, 0, len * 0.85, -rr * 0.72).scale.set(rr * 0.65, rr * 0.9, rr * 0.4);
-      joints.push(j);
-      p = j;
-    });
-    return joints;
-  };
+  const palmGeo = roundedBox(0.086, 0.092, 0.036, 0.017);
+  const ball = new SphereGeometry(1, 10, 8);
+  const wristGeo = new CapsuleGeometry(0.029, 0.03, 4, 10);
+  const foreGeo = new CylinderGeometry(0.029, 0.047, 1, 14, 1, true);
+  const bandGeo = new CylinderGeometry(0.034, 0.0355, 0.04, 16);
+  const stripeGeo = new TorusGeometry(0.035, 0.0035, 6, 16).rotateX(Math.PI / 2);
+  const sleeveGeo = new CylinderGeometry(0.049, 0.056, 0.13, 16);
+
+  const fore = merge([part(foreGeo, SKIN, at(0, 0, 0))]);
+  const bandMerged = merge([part(bandGeo, JERSEY, at(0, 0, 0)), part(stripeGeo, WHITE, at(0, 0, 0))]);
+  const sleeveMerged = merge([part(sleeveGeo, JERSEY, at(0, 0, 0)), part(stripeGeo, WHITE, at(0, 0.062, 0, 1.45))]);
 
   function build(side: 1 | -1): HandModel {
-    const hand = new Group();
-    mesh(palmGeo, skin, hand);
-    // cuscinetti del palmo
-    mesh(ball, skin, hand, side * 0.022, -0.017, 0.008).scale.set(0.024, 0.032, 0.018);
-    mesh(ball, skin, hand, -side * 0.024, -0.024, 0.006).scale.set(0.019, 0.026, 0.016);
-    mesh(wristGeo, skin, hand, 0, -0.052, 0).scale.set(1.18, 1, 0.78);
+    const root = new Bone();
+    const bones: Bone[] = [root];
+    const nails: { bone: number; local: Matrix4 }[] = [];
+    const segs: { bone: number; len: number; r: number }[] = [];
+
+    /** catena di falangi: un osso per articolazione */
+    const chain = (parent: Bone, lens: number[], r: number) => {
+      const joints: Bone[] = [];
+      let p = parent;
+      lens.forEach((len, i) => {
+        const j = new Bone();
+        if (i) j.position.y = lens[i - 1];
+        p.add(j);
+        const rr = r * (1 - i * 0.1);
+        const bone = bones.push(j) - 1;
+        segs.push({ bone, len, r: rr });
+        if (i === lens.length - 1) nails.push({ bone, local: at(0, len * 0.85, -rr * 0.72, rr * 0.65, rr * 0.9, rr * 0.4) });
+        joints.push(j);
+        p = j;
+      });
+      return joints;
+    };
 
     // indice, medio, anulare, mignolo
     const spec: [number, number, number[]][] = [
@@ -103,40 +126,70 @@ export function createHandKit() {
       [-0.03, 0.036, [0.025, 0.019, 0.017]],
     ];
     const joints = spec.map(([x, y, lens], i) => {
-      const base = new Group();
+      const base = new Bone();
       base.position.set(side * x, y, 0);
       base.rotation.z = -side * (1.2 - i) * 0.075; // leggero ventaglio
-      hand.add(base);
+      root.add(base);
       return chain(base, lens, i === 3 ? 0.0098 : 0.011);
     });
 
-    const thumbBase = new Group();
+    const thumbBase = new Bone();
     thumbBase.position.set(side * 0.036, -0.026, 0.008);
     thumbBase.rotation.set(0.25, side * -0.35, -side * 0.85);
-    hand.add(thumbBase);
+    root.add(thumbBase);
     const thumb = chain(thumbBase, [0.04, 0.028], 0.0138);
 
+    // posa di riposo: tutte le parti in spazio mano, ciascuna legata al suo osso
+    root.updateMatrixWorld(true);
+    const world = (bone: number, local: Matrix4) => new Matrix4().multiplyMatrices(bones[bone].matrixWorld, local);
+    const parts = [
+      part(palmGeo, SKIN, at(0, 0, 0), 0),
+      part(ball, SKIN, at(side * 0.022, -0.017, 0.008, 0.024, 0.032, 0.018), 0),
+      part(ball, SKIN, at(-side * 0.024, -0.024, 0.006, 0.019, 0.026, 0.016), 0),
+      part(wristGeo, SKIN, at(0, -0.052, 0, 1.18, 1, 0.78), 0),
+    ];
+    const capsules: BufferGeometry[] = [];
+    for (const { bone, len, r } of segs) {
+      const capsule = new CapsuleGeometry(r, len, 3, 8);
+      capsules.push(capsule);
+      parts.push(part(capsule, SKIN, world(bone, at(0, len / 2, 0)), bone));
+      parts.push(part(ball, SKIN, world(bone, at(0, 0, 0, r * 1.08)), bone)); // nocca
+    }
+    for (const { bone, local } of nails) parts.push(part(ball, NAIL, world(bone, local), bone));
+    capsules.forEach(c => c.dispose());
+
+    const hand = new SkinnedMesh(merge(parts), skin);
+    hand.frustumCulled = false;
+    hand.add(root);
+    hand.updateMatrixWorld(true);
+    const skeleton = new Skeleton(bones);
+    skeletons.push(skeleton);
+    hand.bind(skeleton);
+
+    const mesh = (geo: BufferGeometry, mat: MeshStandardMaterial, parent: Group) => {
+      const m = new Mesh(geo, mat);
+      m.frustumCulled = false;
+      parent.add(m);
+      return m;
+    };
     const arm = new Group();
-    const armSkin = mesh(foreGeo, skin, arm);
-    const band = new Group();
-    mesh(bandGeo, jersey, band);
-    mesh(stripeGeo, white, band).rotation.x = Math.PI / 2;
-    arm.add(band);
-    const sleeve = new Group();
-    mesh(sleeveGeo, jersey, sleeve);
-    mesh(stripeGeo, white, sleeve, 0, 0.062, 0).rotation.x = Math.PI / 2;
-    sleeve.children[1].scale.setScalar(1.45);
-    arm.add(sleeve);
+    const armSkin = mesh(fore, skin, arm);
+    const band = mesh(bandMerged, cloth, arm);
+    const sleeve = mesh(sleeveMerged, cloth, arm);
 
     return { hand, joints, thumb, arm, armSkin, band, sleeve };
   }
 
+  const kit = { right: build(1), left: build(-1) };
+  [palmGeo, ball, wristGeo, foreGeo, bandGeo, stripeGeo, sleeveGeo].forEach(g => g.dispose());
+
   return {
-    right: build(1),
-    left: build(-1),
+    ...kit,
     dispose() {
       geos.forEach(g => g.dispose());
-      [skin, nail, jersey, white].forEach(m => m.dispose());
+      skeletons.forEach(k => k.dispose());
+      skin.dispose();
+      cloth.dispose();
     },
   };
 }

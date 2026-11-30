@@ -56,7 +56,7 @@ export function PlayerRig() {
   const ballRes = useMemo(() => {
     const map = ballTexture();
     return {
-      geo: new SphereGeometry(1, 32, 24),
+      geo: new SphereGeometry(1, 28, 20),
       mat: new MeshStandardMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.18, roughness: 0.7 }),
       dotGeo: new SphereGeometry(1, 8, 6),
       dotMat: new MeshBasicMaterial({ color: "#fff3c4", transparent: true, opacity: 0.85, depthWrite: false }),
@@ -321,11 +321,11 @@ export function PlayerRig() {
     const breathe = shot.active ? 0 : Math.sin(sim.time * 2.1) * 0.006;
     // portrait: mani più piccole e più in basso
     const rigScale = portrait ? 0.78 : 1;
-    const lower = portrait ? -0.17 : 0;
+    const lower = portrait ? -0.17 : -0.045;
     hg.scale.set(rigScale, rigScale, 1);
     // dopo il follow-through le braccia scendono fuori campo
     const retreat = shot.active ? easeInOut(MathUtils.clamp((shot.t - 1.05) / 0.4, 0, 1)) : 0;
-    hg.position.set(shot.active ? 0 : sim.dragX, lower + breathe + (shot.active ? 0 : sim.dragY) - retreat * 0.45, portrait ? 0 : -0.1);
+    hg.position.set(shot.active ? 0 : sim.dragX, lower + breathe + (shot.active ? 0 : sim.dragY) - retreat * 0.45, portrait ? 0 : -0.16);
     hg.visible = s.phase !== "transition" && s.phase !== "done" && retreat < 0.99;
 
     applyHand(kit.right, pose.r);

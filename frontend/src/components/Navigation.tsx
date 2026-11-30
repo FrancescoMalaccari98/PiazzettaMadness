@@ -272,7 +272,8 @@ export function Navigation() {
               to="/campo"
               aria-label="Entra in Piazzetta 3D"
               title="Entra in Piazzetta 3D"
-              className="flex items-center gap-1.5 text-zinc-300 hover:text-brand-orange transition-colors"
+              // solo da xl: sotto, la barra è già al limite (resta il link nel footer)
+              className="hidden xl:flex items-center gap-1.5 text-zinc-300 hover:text-brand-orange transition-colors"
             >
               <Rotate3d className="w-4 h-4" aria-hidden="true" />
               <span className="text-xs font-display uppercase tracking-widest">3D</span>
