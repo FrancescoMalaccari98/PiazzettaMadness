@@ -1,15 +1,16 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
-import { SplashScreen } from "./components/SplashScreen";
 // Navigation, Footer, ScrollToTop e CookieBanner sono sempre visibili: importazione diretta.
 import { Navigation } from "./components/Navigation";
 import { Footer } from "./components/Footer";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { CookieBanner } from "./components/CookieBanner";
 
-// Home è importata direttamente: è sempre la prima pagina che l'utente vede,
-// quindi deve essere pronta subito senza aspettare un chunk separato.
 import { Home } from "./pages/Home";
+
+// Il campo 3D è la pagina d'ingresso (/). È lazy perché three.js pesa:
+// chi apre direttamente una pagina interna non lo scarica.
+const CourtLanding = lazy(() => import("./pages/CourtLanding").then(m => ({ default: m.CourtLanding })));
 
 // Tutte le altre pagine sono lazy: vengono scaricate solo quando l'utente ci naviga,
 // riducendo il bundle iniziale di ~2MB (non minificati) / ~200KB in produzione.
@@ -31,22 +32,25 @@ const Winners = lazy(() => import("./pages/Winners").then(m => ({ default: m.Win
 export function App() {
   const location = useLocation();
   const isProjection = location.pathname === "/projection";
-  const [showSplash, setShowSplash] = useState(() => {
-    if (sessionStorage.getItem("pm-splash-seen")) return false;
-    sessionStorage.setItem("pm-splash-seen", "1");
-    return true;
-  });
+  // Sul campo d'ingresso niente barra di navigazione né footer: c'è solo la scena.
+  const isCourt = location.pathname === "/";
+  const chrome = !isProjection && !isCourt;
 
   return (
     <div className="flex flex-col min-h-screen bg-brand-bg overflow-x-hidden">
-      {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
-      {!isProjection && <ScrollToTop />}
-      {!isProjection && <Navigation />}
+      {chrome && <ScrollToTop />}
+      {chrome && <Navigation />}
       <main className="flex-1">
         {/* Fallback trasparente: evita un flash bianco durante il download del chunk di pagina */}
-        <Suspense fallback={<div className="min-h-screen bg-brand-bg" />}>
+        <Suspense fallback={isCourt ? (
+          // Mentre si scarica il campo 3D: logo che pulsa, niente schermo vuoto
+          <div className="fixed inset-0 bg-[#1b2433] flex items-center justify-center">
+            <img src="/assets/logo.png" alt="" className="w-28 opacity-80 animate-pulse" />
+          </div>
+        ) : <div className="min-h-screen bg-brand-bg" />}>
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<CourtLanding />} />
+            <Route path="/home" element={<Home />} />
             <Route path="/info" element={<Info />} />
             <Route path="/foto" element={<Photos />} />
             <Route path="/statistiche" element={<Stats />} />
@@ -76,7 +80,7 @@ export function App() {
           </Routes>
         </Suspense>
       </main>
-      {!isProjection && <Footer />}
+      {chrome && <Footer />}
       {/* Il banner cookie non appare nella schermata di proiezione */}
       {!isProjection && <CookieBanner />}
     </div>

@@ -34,7 +34,7 @@ const communitySubLinks = [
 ];
 
 const navLinks: NavLink[] = [
-  { name: "Home", path: "/" },
+  { name: "Home", path: "/home" },
   { name: "League", path: "/info", children: leagueSubLinks },
   { name: "Matches", path: "/match/calendario", children: matchSubLinks },
   { name: "Live", path: "/live", live: true },
@@ -73,7 +73,7 @@ export function Navigation() {
   const location = useLocation();
 
   const isPathActive = (path: string) => {
-    if (path === "/") return location.pathname === "/";
+    if (path === "/home") return location.pathname === "/home";
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
