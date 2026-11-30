@@ -26,7 +26,7 @@
 - GAME_DESIGN.md (Team Leader, dai contributi degli agenti).
 
 ## Problemi noti
-- Disco quasi pieno (~1.4 GB liberi al 30/11): niente zip/asset pesanti.
+- Disco quasi pieno (1-2 GB liberi al 30/11, scende rapidamente): niente zip/asset pesanti, profili Chrome da cancellare dopo ogni screenshot. Se Vite resta senza spazio corrompe la cache deps → "Failed to fetch dynamically imported module": `rm -rf frontend/node_modules/.vite` e riavvio con `--force`.
 - DB di produzione non raggiungibile in locale → le API passano dall'API di produzione (solo GET).
 
 ## Anteprima pubblica
@@ -42,7 +42,9 @@ R=~/Desktop/PiazzettaMadness
 # versione ufficiale (crea il worktree solo la prima volta)
 cd $R/PiazzettaMadness && git fetch origin boschi/main && git worktree add ../PM-official origin/boschi/main --detach
 (cd $R/PM-official/frontend && npm ci)
-tmux new-window -d -n pm-official "cd $R/PM-official/frontend && VITE_BACKEND_URL=https://www.piazzettamadness.it npx vite --port=3000 --strictPort --host=0.0.0.0"
+# boschi/main non ha il proxy /api-web nel suo vite.config: si usa un config LOCALE non tracciato
+# ($R/PM-official/frontend/vite.local.config.ts, importa vite.config e aggiunge il proxy verso l'API di produzione)
+tmux new-window -d -n pm-official "cd $R/PM-official/frontend && npx vite --config vite.local.config.ts --port=3000 --strictPort --host=0.0.0.0"
 # versione 3D
 tmux new-window -d -n pm-3d "cd $R/PiazzettaMadness/frontend && VITE_BACKEND_URL=https://www.piazzettamadness.it npx vite --port=3001 --strictPort --host=0.0.0.0"
 ```
