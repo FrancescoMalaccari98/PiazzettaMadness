@@ -1,8 +1,8 @@
 // Root dell'esperienza 3D. Owner: web-engineering.
 // Caricato in lazy: three/fiber/drei finiscono in un chunk separato.
 // Il contenitore a schermo intero (e il fallback di caricamento) è in IntroGate.tsx.
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
 import { PerformanceMonitor, useProgress } from "@react-three/drei";
 import type { Material, Mesh } from "three";
 import { AnimatePresence } from "motion/react";
@@ -16,6 +16,7 @@ import { courtActions, courtStore, useCourtStore } from "./state/store";
 import { findHoop, PLAYER_EYE } from "./config/hoops";
 import { initialQuality, lowerQuality, maxDpr } from "./quality";
 import { preloadRoute } from "./routePreload";
+import { releaseSceneResources } from "./releaseResources";
 
 /** Stato iniziale dello store per questo montaggio. */
 function initStore() {
@@ -113,6 +114,18 @@ export default function InteractiveCourtExperience({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // Layout effect del genitore: gira prima dello smontaggio del Canvas, a scena ancora intera
+  const three = useRef<RootState | null>(null);
+  useLayoutEffect(
+    () => () => {
+      const state = three.current;
+      if (!state) return;
+      state.setFrameloop("never"); // un frame in più ricaricherebbe le risorse appena liberate
+      releaseSceneResources(state.scene);
+    },
+    [],
+  );
+
   // va tolto PRIMA che R3F faccia forceContextLoss allo smontaggio
   useEffect(() => () => removeContextListener.current?.(), []);
 
@@ -153,7 +166,9 @@ export default function InteractiveCourtExperience({
         frameloop={hidden ? "never" : "always"}
         camera={{ fov: 60, near: 0.05, far: 600, position: PLAYER_EYE }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
-        onCreated={({ gl }) => {
+        onCreated={state => {
+          three.current = state;
+          const { gl } = state;
           const canvas = gl.domElement;
           const onLost = (event: Event) => {
             event.preventDefault();
