@@ -13,3 +13,6 @@ coverage/
 
 # Backend PHP — credenziali DB (MAI su Git)
 backend/config/database.php
+
+# Output di Playwright MCP (screenshot/log dei test)
+.playwright-mcp/

@@ -32,6 +32,10 @@
 ## Anteprima pubblica
 https://francescomalaccari98.github.io/PiazzettaMadness/ — si aggiorna da sola a ogni `git push origin malaccari/main`
 (workflow "Anteprima GitHub Pages", tab Actions del repo). Dettagli in CLAUDE.md e DECISIONI.md D7.
+**Verificata online il 30/11 (commit 5aa7b04, run 46460625967):** desktop 1280x800 e iPhone emulato 390x844 touch —
+esperienza 3D caricata, tiro su INFO → /info, tap su MATCHES → /match, refresh su /info, link diretto /giocatori con foto
+dal dominio di produzione, Indietro senza 3D, solo richieste GET, robots Disallow, sitemap e redirect phpMyAdmin assenti.
+Le route profonde rispondono HTTP 404 (fallback 404.html di Pages) ma la pagina si carica: comportamento atteso.
 Problema noto: in produzione mancano gli endpoint `/api-web/editions`, `/winners`, `/assets/final-cup` usati dal redesign
 302d8af → alcune sezioni (Winners, finale) mostrano dati parziali in anteprima; `/giocatori` ha una guardia.
 
@@ -52,6 +56,7 @@ Aggiornare la versione ufficiale: `cd $R/PM-official && git fetch origin && git 
 - http://localhost:3000 — ufficiale · http://localhost:3001 — 3D · http://localhost:3001/campo — esperienza diretta (`?view=0..3`).
 
 ## Ultimi commit
+- `5aa7b04` Docs GAME_DESIGN/TEST_REPORT · `998bd48` Anteprima GitHub Pages · `51cd01d` fix uscita dopo canestro
 - `08f32d5` WIP: snapshot prototipo campo 3D
 
 ## Risultati test
