@@ -411,7 +411,8 @@ export function PlayerRig() {
       const u = Math.min(1, trans.t / dur);
       if (!reduced) {
         // accelera verso il canestro
-        const k = easeInOut(u) * 0.8 + u * u * 0.2; // monotona, 0 → 1
+        // arriva a fine curva all'85%: il passaggio nel ferro (~1 s) avviene prima che l'iride si chiuda
+        const k = easeInOut(Math.min(1, u / 0.85));
         trans.curve.getPoint(k, camera.position);
         // prima inquadra il ferro, poi guarda giù attraverso la retina
         if (k < 0.55) _look.lerpVectors(trans.lookFrom, shot.rim, easeInOut(k / 0.55));
