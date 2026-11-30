@@ -192,11 +192,11 @@ function Hoop({ view, hoop }: { view: ViewConfig; hoop: HoopConfig }) {
     const flash = swishAge < 1.1 ? Math.exp(-swishAge * 3) : 0;
     // appena emerso il canestro mobile "si accende"
     const ignite = !real && on ? Math.max(0, 1 - Math.abs(a.t - 0.85) * 5) : 0;
-    mats.rim.emissiveIntensity = (hoop.route ? 0.25 : 0.04) + a.hl * 1.1 + flash * 2 + ignite;
-    mats.glow.opacity = a.hl * (0.38 + 0.12 * Math.sin(t * 6)) + flash * 0.8 + ignite * 0.5;
+    mats.rim.emissiveIntensity = (hoop.route ? 0.25 : 0.04) + a.hl * 0.7 + flash * 1.2 + ignite;
+    mats.glow.opacity = a.hl * (0.24 + 0.08 * Math.sin(t * 6)) + flash * 0.42 + ignite * 0.4;
     if (glow.current) {
       glow.current.visible = mats.glow.opacity > 0.01;
-      const k = 1 + flash * 0.9;
+      const k = 1 + flash * 0.4;
       glow.current.scale.set(k, k, 1);
     }
 
