@@ -1,7 +1,7 @@
 // Overlay HTML sopra il canvas. Owner: design-ux.
-// La tastiera dell'esperienza è gestita SOLO qui: ←/→ ruota, 1/2/3 tira, Esc salta.
-import { useEffect, useState } from "react";
-import type { CSSProperties, MouseEvent } from "react";
+// La tastiera dell'esperienza è gestita SOLO qui: ←/→ ruota e 1/2/3 tira (col focus), Esc salta.
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, MouseEvent, RefObject } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { HOOP_ROUTES, VIEWS, ALL_HOOPS, findHoop } from "../config/hoops";
 import type { HoopConfig } from "../config/hoops";
@@ -19,29 +19,49 @@ const shortView = (name: string) => {
 };
 const routeName = (route: string) => spoken(ALL_HOOPS.find(h => h.route === route)!);
 
-function useKeyboard(onSkip: () => void) {
+/** Esc vale ovunque: è un tasto non stampabile, fuori dal perimetro di WCAG 2.1.4. */
+function useEscape(onSkip: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onSkip();
-        return;
-      }
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        e.preventDefault();
-        courtActions.rotate(e.key === "ArrowRight" ? 1 : -1);
-        return;
-      }
-      const slot = ["1", "2", "3"].indexOf(e.key);
-      if (slot >= 0) {
-        e.preventDefault();
-        courtActions.shoot(VIEWS[courtStore.get().viewIndex].hoops[slot].id);
-      }
+      if (e.key !== "Escape" || e.defaultPrevented || e.repeat) return;
+      e.preventDefault();
+      onSkip();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onSkip]);
+}
+
+function onGameKey(e: KeyboardEvent) {
+  if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    e.preventDefault();
+    courtActions.rotate(e.key === "ArrowRight" ? 1 : -1);
+    return;
+  }
+  const slot = ["1", "2", "3"].indexOf(e.key);
+  if (slot >= 0) {
+    e.preventDefault();
+    courtActions.shoot(VIEWS[courtStore.get().viewIndex].hoops[slot].id);
+  }
+}
+
+/**
+ * ←/→ e 1/2/3 attive solo col focus nel componente (WCAG 2.1.4): il listener sta sul
+ * contenitore dell'esperienza, antenato comune di canvas e HUD, che riceve il focus.
+ */
+function useGameKeys(hud: RefObject<HTMLDivElement | null>, active: boolean) {
+  useEffect(() => {
+    const host = active ? hud.current?.parentElement : null;
+    if (!host) return;
+    host.tabIndex = -1;
+    host.style.outline = "none"; // a tutto schermo: un anello di focus non indicherebbe nulla
+    host.setAttribute("role", "group");
+    host.setAttribute("aria-label", "Campo: frecce per ruotare, 1, 2 e 3 per tirare, Esc per saltare");
+    host.addEventListener("keydown", onGameKey);
+    host.focus({ preventScroll: true });
+    return () => host.removeEventListener("keydown", onGameKey);
+  }, [hud, active]);
 }
 
 function Tutorial() {
@@ -120,7 +140,16 @@ export function CourtHUD({ onSkip, onNavigate }: { onSkip: () => void; onNavigat
   const targetId = useCourtStore(s => s.targetHoopId);
   const inactiveId = useCourtStore(s => s.inactiveHoopId);
   const hoveredId = useCourtStore(s => s.hoveredHoopId);
-  useKeyboard(onSkip);
+  const dismissed = useCourtStore(s => s.tutorialDismissed);
+  const hud = useRef<HTMLDivElement>(null);
+  useEscape(onSkip);
+  useGameKeys(hud, phase !== "loading");
+
+  // Se il controllo a fuoco sparisce (X del tutorial o dell'avviso, menu inerte),
+  // il focus torna al campo e le scorciatoie restano disponibili.
+  useEffect(() => {
+    if (document.activeElement === document.body) hud.current?.parentElement?.focus({ preventScroll: true });
+  }, [phase, dismissed, inactiveId]);
 
   const view = VIEWS[viewIndex];
   const left = VIEWS[(viewIndex + VIEWS.length - 1) % VIEWS.length];
@@ -145,7 +174,7 @@ export function CourtHUD({ onSkip, onNavigate }: { onSkip: () => void; onNavigat
   if (phase === "loading") return null;
 
   return (
-    <div className="pmx-ui pmx-hud" data-busy={busy || undefined} style={{ zIndex: Z.hud } as CSSProperties}>
+    <div ref={hud} className="pmx-ui pmx-hud" data-busy={busy || undefined} style={{ zIndex: Z.hud } as CSSProperties}>
       <header className="pmx-top">
         <img className="pmx-logo" src="/assets/logo.png" alt="Piazzetta Madness" width={52} height={52} draggable={false} />
         <button type="button" className="pmx-skip" onClick={onSkip}>
