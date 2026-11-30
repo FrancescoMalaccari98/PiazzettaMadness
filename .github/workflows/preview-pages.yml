@@ -1,0 +1,69 @@
+# Anteprima sperimentale (esperienza 3D) su GitHub Pages.
+# URL: https://francescomalaccari98.github.io/PiazzettaMadness/
+# Si aggiorna a ogni push su malaccari/main. NON tocca Aruba né il dominio ufficiale.
+# Dati: API di produzione in SOLA LETTURA (CORS *, solo GET; src/preview.ts blocca ogni altra richiesta).
+name: Anteprima GitHub Pages
+
+on:
+  push:
+    branches: ["malaccari/main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Build anteprima
+        env:
+          VITE_BASE_PATH: /PiazzettaMadness/
+          VITE_API_URL: https://www.piazzettamadness.it
+          VITE_PREVIEW: "true"
+        run: npx vite build
+
+      - name: Adatta dist a GitHub Pages
+        run: |
+          # Refresh e link diretti delle route SPA: Pages serve 404.html per i percorsi sconosciuti
+          cp dist/index.html dist/404.html
+          # L'anteprima non va indicizzata e non deve esporre scorciatoie amministrative
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+          rm -f dist/sitemap.xml dist/dbmadnessfflm.html dist/.htaccess
+          touch dist/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,9 +1,9 @@
 # DEVELOPMENT_STATUS — Esperienza 3D Piazzetta Madness
 
-> Ultimo aggiornamento: 2026-11-30 (Team Leader)
+> Ultimo aggiornamento: 2026-11-30 sera (Team Leader)
 
 ## Fase corrente
-**Fase 2 — sviluppo parallelo** (Fase 1 completata). Checkpoint estetico 3D: in attesa della prima ricostruzione.
+**Fase 3 — checkpoint estetico APERTO** (screenshot pronti, in attesa di approvazione utente). Meccaniche e integrazione in verifica. Anteprima pubblica GitHub Pages attiva.
 
 ## Completato
 - Analisi repository, branch, routing, asset, splash, API, dipendenze.
@@ -28,6 +28,12 @@
 ## Problemi noti
 - Disco quasi pieno (~1.4 GB liberi al 30/11): niente zip/asset pesanti.
 - DB di produzione non raggiungibile in locale → le API passano dall'API di produzione (solo GET).
+
+## Anteprima pubblica
+https://francescomalaccari98.github.io/PiazzettaMadness/ — si aggiorna da sola a ogni `git push origin malaccari/main`
+(workflow "Anteprima GitHub Pages", tab Actions del repo). Dettagli in CLAUDE.md e DECISIONI.md D7.
+Problema noto: in produzione mancano gli endpoint `/api-web/editions`, `/winners`, `/assets/final-cup` usati dal redesign
+302d8af → alcune sezioni (Winners, finale) mostrano dati parziali in anteprima; `/giocatori` ha una guardia.
 
 ## Server locali — comandi di avvio
 Finestre tmux `pm-official` e `pm-3d`. Per riavviarli da zero:

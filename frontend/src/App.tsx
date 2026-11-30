@@ -12,6 +12,7 @@ import { Home } from "./pages/Home";
 // Esperienza 3D (overlay lazy sopra la Home alla prima visita, riapribile da /campo).
 import { useIntroGate, COURT_PATH } from "./features/interactive-court/IntroGate";
 import { pageImports } from "./features/interactive-court/routePreload";
+import { IS_PREVIEW } from "./preview";
 
 // Tutte le altre pagine sono lazy: vengono scaricate solo quando l'utente ci naviga,
 // riducendo il bundle iniziale di ~2MB (non minificati) / ~200KB in produzione.
@@ -30,6 +31,16 @@ const PlayerDetail = lazy(() => pageImports.playerDetail().then(m => ({ default:
 const Players = lazy(() => pageImports.players().then(m => ({ default: m.Players })));
 const ThreePointContest = lazy(() => pageImports.threePoint().then(m => ({ default: m.ThreePointContest })));
 const Winners = lazy(() => pageImports.winners().then(m => ({ default: m.Winners })));
+
+/** Strumenti operativi del torneo (tabellone staff, proiezione): non disponibili nell'anteprima pubblica. */
+function PreviewDisabled() {
+  return (
+    <div className="pt-40 pb-20 px-6 text-center">
+      <p className="font-display text-3xl md:text-5xl text-brand-orange uppercase mb-4">Non disponibile</p>
+      <p className="text-zinc-400 max-w-md mx-auto">Gli strumenti operativi del torneo sono disattivati nell'anteprima sperimentale.</p>
+    </div>
+  );
+}
 
 export function App() {
   const location = useLocation();
@@ -64,8 +75,8 @@ export function App() {
             <Route path="/match/bracket" element={<Matches />} />
             <Route path="/staff" element={<Staff />} />
             <Route path="/live" element={<Live />} />
-            <Route path="/scoreboard" element={<Scoreboard />} />
-            <Route path="/projection" element={<Projection />} />
+            <Route path="/scoreboard" element={IS_PREVIEW ? <PreviewDisabled /> : <Scoreboard />} />
+            <Route path="/projection" element={IS_PREVIEW ? <PreviewDisabled /> : <Projection />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/sponsor" element={<Sponsors />} />
             <Route path="/statistiche/:slug" element={<PlayerDetail />} />

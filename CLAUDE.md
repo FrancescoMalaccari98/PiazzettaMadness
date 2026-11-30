@@ -7,7 +7,7 @@ Dettagli backend/DB: `CONTEXT.md`. Stato lavori: `DEVELOPMENT_STATUS.md`. Decisi
 ## Branch
 - `origin/boschi/main` = riferimento ufficiale del sito. **Mai modificarlo, mai fare merge verso di esso.**
 - `malaccari/main` = branch di sviluppo/test (esperienza 3D). Tutti i commit vanno qui.
-- Nessun push remoto e nessun deploy senza autorizzazione esplicita di Francesco.
+- Push su `origin/malaccari/main` autorizzato (30/11/2026) per l'anteprima GitHub Pages. Nessun altro push, nessun deploy su Aruba senza autorizzazione esplicita di Francesco.
 
 ## Architettura frontend
 - React 19 + TypeScript, Vite 6, Tailwind v4 (tema in `src/index.css`), React Router 7, motion, lucide.
@@ -21,6 +21,18 @@ Dettagli backend/DB: `CONTEXT.md`. Stato lavori: `DEVELOPMENT_STATUS.md`. Decisi
 - :3001 → versione sperimentale 3D (questo repo, `malaccari/main`)
 - Entrambi fanno proxy di `/api-web` verso l'API di produzione **in sola lettura** (il frontend non fa POST/PUT/DELETE).
   Il DB MySQL di produzione non è raggiungibile dalla rete locale. Mai scrivere sul DB di produzione.
+
+## Anteprima pubblica (GitHub Pages)
+- URL: https://francescomalaccari98.github.io/PiazzettaMadness/ — anteprima SPERIMENTALE, non il sito ufficiale.
+- Workflow `.github/workflows/preview-pages.yml`: a ogni push su `malaccari/main` → tsc + build con
+  `VITE_BASE_PATH=/PiazzettaMadness/`, `VITE_API_URL=https://www.piazzettamadness.it`, `VITE_PREVIEW=true` → deploy Pages.
+- `vite.config.ts`: `base` da `VITE_BASE_PATH` (default `/`); il plugin `pm-base-path-literals` antepone il base path
+  alle stringhe `"/assets/…"`, `"/logo.png"`, `href="/…"` nel codice (solo se base ≠ `/`). Router: `basename` da `BASE_URL`.
+  Nuovi riferimenti a file di `public/` possono restare assoluti (`"/assets/x.png"`): il plugin li gestisce.
+- `src/preview.ts` (solo anteprima): blocca ogni richiesta non GET/HEAD, riscrive le immagini API `/img/…` sul dominio
+  di produzione, `noindex`. `/scoreboard` e `/projection` disattivati. Il workflow rimuove sitemap, .htaccess e il
+  redirect a phpMyAdmin, mette `robots.txt` Disallow e `404.html` (= index.html) per refresh/link diretti.
+- In locale (:3000/:3001) e nella build per Aruba nulla cambia (base `/`, VITE_PREVIEW assente).
 
 ## Regole
 - Niente credenziali nel repo (`backend/config/database.php` è gitignored).
