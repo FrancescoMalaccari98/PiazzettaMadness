@@ -136,8 +136,6 @@
 .pmx-tutorial p + p { margin-top: 4px; }
 .pmx-tutorial-lead { font-weight: 800; font-size: 16px; }
 .pmx-toast { top: 54%; font-weight: 800; font-size: 15px; }
-/* il toast copre il tutorial se compaiono insieme */
-.pmx-tutorial ~ .pmx-toast { z-index: 1; }
 .pmx-close {
   position: absolute; top: 4px; right: 4px; width: 44px; height: 44px;
   display: grid; place-items: center; background: none; border: 0;
@@ -145,9 +143,11 @@
 .pmx-ui .pmx-card :focus-visible { outline-color: var(--bg); outline-offset: -3px; }
 
 .pmx-gesture { position: absolute; left: 50%; bottom: calc(var(--sb) + 56px); margin-left: -18px; }
-/* orizzontale basso: la scheda non deve schiacciarsi sulla palla */
+/* orizzontale basso: il cartello va sopra il tabellone, la palla resta libera */
 @media (max-height: 520px) {
-  .pmx-tutorial, .pmx-toast { top: auto; bottom: var(--sb); width: min(380px, calc(100% - 220px)); font-size: 13px; }
+  .pmx-tutorial, .pmx-toast { top: var(--st); width: min(430px, calc(100% - 32px)); min-height: 92px; padding-block: 8px; font-size: 13px; z-index: 3; }
+  .pmx-tutorial p + p { margin-top: 1px; }
+  .pmx-tutorial-lead { font-size: 14px; }
   .pmx-gesture { display: none; }
 }
 
@@ -196,9 +196,9 @@
     var(--bg) calc(var(--pmx-r) + 17px) calc(var(--pmx-r) + 21px),
     rgb(20 20 20 / 0.55) calc(var(--pmx-r) + 22px),
     var(--bg) calc(var(--pmx-r) + 55vmax));
-  animation: pmx-iris var(--pmx-dur) cubic-bezier(0.5, 0, 0.75, 0.4) both;
+  animation: pmx-iris var(--pmx-dur) cubic-bezier(0.35, 0.1, 0.65, 0.9) both;
 }
-@keyframes pmx-iris { from { --pmx-r: 80vmax; } to { --pmx-r: 0px; } }
+@keyframes pmx-iris { from { --pmx-r: 62vmax; } to { --pmx-r: 0px; } }
 .pmx-net {
   background:
     repeating-linear-gradient(45deg, transparent 0 30px, rgb(245 241 234 / 0.3) 30px 33px),

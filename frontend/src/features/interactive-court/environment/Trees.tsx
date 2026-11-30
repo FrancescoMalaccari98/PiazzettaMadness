@@ -27,7 +27,12 @@ function leafBlob(seed: number, detail: number, spike: number): BufferGeometry {
     col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = l;
   }
   g.setAttribute("color", new BufferAttribute(col, 3));
-  g.computeVertexNormals();
+  // normali radiali: ombreggiatura morbida a fasce invece di facce piatte
+  const nor = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    nor.setXYZ(i, v.x, v.y, v.z);
+  }
   return g;
 }
 
@@ -69,7 +74,7 @@ function layout(low: boolean) {
   const tint = (x: number, y: number, z: number) => {
     const c = new Color(greens[Math.floor(rand() * greens.length)]);
     let lit = 0;
-    for (const [lx, ly, lz] of LIGHT_POLES) lit = Math.max(lit, 1 - Math.hypot(x - lx, y - ly, z - lz) / 8);
+    for (const [lx, ly, lz] of LIGHT_POLES) lit = Math.max(lit, 1 - Math.hypot(x - lx, y - ly, z - lz) / 6.5);
     if (lit > 0) c.lerp(LIT, lit * 0.85);
     const far = Math.min(1, Math.max(0, (Math.hypot(x, z) - 18) / 30));
     return c.lerp(NIGHT, far * 0.6);
@@ -133,7 +138,7 @@ export function Trees({ low, shadows }: { low: boolean; shadows: boolean }) {
   const data = useMemo(() => layout(low), [low]);
   const geos = useMemo(() => {
     const detail = low ? 1 : 2;
-    return [leafBlob(1, detail, 0.5), leafBlob(2, detail, 0.62), leafBlob(3, detail, 0.42)];
+    return [leafBlob(1, detail, 0.55), leafBlob(2, detail, 0.72), leafBlob(3, detail, 0.45)];
   }, [low]);
   const trunkGeo = useMemo(() => new CylinderGeometry(0.75, 1.15, 1, 6), []);
   useEffect(() => () => geos.forEach(g => g.dispose()), [geos]);

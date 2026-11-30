@@ -10,10 +10,14 @@ type V3 = [number, number, number];
 
 export const FENCE_X = 16.6;
 export const FENCE_Z = 11.4;
-export const LIGHT_POLES: V3[] = [[13.5, 10, 12.2], [-13.5, 10, 12.2], [13.5, 10, -12.2], [-13.5, 10, -12.2]];
+// 4 agli angoli + 4 intermedi lungo i lati lunghi
+export const LIGHT_POLES: V3[] = [
+  [15.8, 8.2, 11], [-15.8, 8.2, 11], [15.8, 8.2, -11], [-15.8, 8.2, -11],
+  [7.4, 7.8, 11.8], [-7.4, 7.8, 11.8], [7.4, 7.8, -11.8], [-7.4, 7.8, -11.8],
+];
 export const STREET_LAMPS: V3[] = [[-24.2, 4.4, -9], [-24.2, 4.4, 5], [-24.2, 4.4, 19], [23, 4, 14], [23, 4, -14]];
 export const BAR: V3 = [23.5, 0, 6.5];
-export const UMBRELLAS: [number, number][] = [[19.6, 4.6], [19.2, 9.2], [21.8, -7.4]];
+export const UMBRELLAS: [number, number][] = [[19.4, 1.8], [19.6, 11], [21.8, -7.4]];
 
 export type Segment = { a: [number, number]; b: [number, number]; h: number };
 
@@ -126,6 +130,26 @@ export function propsGeometry(low: boolean): BufferGeometry {
     b.cyl(P.metalDark, [x, y / 2, z], 0.07, y);
     b.add(G.cyl, P.metalDark, [x, y + 0.2, z], [0.3, 0.1, 0.3]);
   }
+
+  // ── Bandierine tra i fari dei lati lunghi ──
+  const flagColors = [P.orange, P.yellow, P.blue, P.cream];
+  const pennant = new ConeGeometry(1, 1, 3, 1);
+  for (const z of [-11.8, 11.8]) {
+    const xs = [-15.8, -7.4, 0, 7.4, 15.8];
+    for (let k = 0; k < xs.length - 1; k++) {
+      let prev: V3 = [xs[k], 4.5, z];
+      const n = low ? 8 : 14;
+      for (let i = 1; i <= n; i++) {
+        const t = i / n;
+        const pt: V3 = [xs[k] + (xs[k + 1] - xs[k]) * t, 4.5 - Math.sin(Math.PI * t) * 0.45, z];
+        b.rod("#20252e", prev, pt, 0.008);
+        if (i < n) b.add(pennant, flagColors[(i + k) % 4], [pt[0], pt[1] - 0.15, z], [0.14, -0.3, 0.02]);
+        prev = pt;
+      }
+    }
+  }
+  b.cyl(P.metalDark, [0, 2.3, 11.8], 0.04, 4.6);
+  b.cyl(P.metalDark, [0, 2.3, -11.8], 0.04, 4.6);
 
   // ── Staccionata in legno dietro il lato strada ──
   for (let z = -13; z <= 6.8; z += 1.5) b.box(P.woodDark, [-18.1, 0.55, z], [0.14, 1.1, 0.14]);

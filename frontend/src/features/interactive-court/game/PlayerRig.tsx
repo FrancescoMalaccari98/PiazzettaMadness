@@ -325,7 +325,7 @@ export function PlayerRig() {
     hg.scale.set(rigScale, rigScale, 1);
     // dopo il follow-through le braccia scendono fuori campo
     const retreat = shot.active ? easeInOut(MathUtils.clamp((shot.t - 1.05) / 0.4, 0, 1)) : 0;
-    hg.position.set(shot.active ? 0 : sim.dragX, lower + breathe + (shot.active ? 0 : sim.dragY) - retreat * 0.45, 0);
+    hg.position.set(shot.active ? 0 : sim.dragX, lower + breathe + (shot.active ? 0 : sim.dragY) - retreat * 0.45, portrait ? 0 : -0.1);
     hg.visible = s.phase !== "transition" && s.phase !== "done" && retreat < 0.99;
 
     applyHand(kit.right, pose.r);

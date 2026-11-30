@@ -119,6 +119,7 @@ function SoonToast() {
   const id = useCourtStore(s => s.inactiveHoopId);
   useEffect(() => {
     if (!id) return;
+    courtActions.dismissTutorial(); // un solo cartello alla volta
     const t = setTimeout(() => courtActions.clearInactive(), DURATIONS.toast);
     return () => clearTimeout(t);
   }, [id]);

@@ -1,13 +1,30 @@
 // Mani e avambracci cartoon procedurali + pose a keyframe (spazio camera).
 // Convenzione mano: dita verso +Y, palmo verso +Z; mano destra = pollice a +X.
 import {
-  CapsuleGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial,
+  BoxGeometry, CapsuleGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial,
   Quaternion, SphereGeometry, TorusGeometry, Vector3,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { BRAND_ORANGE } from "./textures";
 
 export const BALL_RADIUS = 0.1;
+
+/** Parallelepipedo smussato (palmo): i vertici esterni vengono arrotondati di raggio r. */
+function roundedBox(w: number, h: number, d: number, r: number) {
+  const g = new BoxGeometry(w, h, d, 10, 10, 6);
+  const pos = g.attributes.position;
+  const p = new Vector3();
+  const c = new Vector3();
+  const inner = new Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
+  const outer = inner.clone().negate();
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    c.copy(p).clamp(outer, inner);
+    p.sub(c).normalize().multiplyScalar(r).add(c);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 
 // ── Modello ─────────────────────────────────────────────────
 export type HandModel = {
@@ -29,7 +46,7 @@ export function createHandKit() {
 
   const geos: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(g: T) => (geos.push(g), g);
-  const palmGeo = keep(new RoundedBoxGeometry(0.086, 0.092, 0.036, 4, 0.017));
+  const palmGeo = keep(roundedBox(0.086, 0.092, 0.036, 0.017));
   const ball = keep(new SphereGeometry(1, 14, 10));
   const wristGeo = keep(new CapsuleGeometry(0.029, 0.03, 6, 14));
   const foreGeo = keep(new CylinderGeometry(0.029, 0.047, 1, 18, 1, true));
@@ -193,19 +210,19 @@ export const POSES = {
   dip: heldPose([0.015, -0.355, -0.62], 0.07),
   set: {
     ball: v(SET),
-    r: holding(SET, [0.12, -0.82, 0.56], [0, 0.55, -0.83], 0.28, [0.2, -0.38, -0.42]),
-    l: holding(SET, [-0.98, -0.12, 0.15], [0.05, 0.95, -0.3], 0.25, [-0.33, -0.36, -0.44]),
+    r: holding(SET, [0.12, -0.82, 0.56], [0, 0.55, -0.83], 0.28, [0.24, -0.48, -0.56]),
+    l: holding(SET, [-0.98, -0.12, 0.15], [0.05, 0.95, -0.3], 0.25, [-0.36, -0.46, -0.54]),
   } satisfies Pose as Pose,
   release: {
     ball: v([0.05, 0.14, -0.86]),
-    r: free([0.065, 0.035, -0.82], [0, 0.85, -0.52], [0, -0.5, -0.86], 0.08, [0.17, -0.3, -0.52]),
-    l: free([-0.15, -0.02, -0.74], [0.15, 0.93, -0.33], [0.94, -0.15, -0.3], 0.15, [-0.3, -0.38, -0.5]),
+    r: free([0.065, 0.035, -0.82], [0, 0.85, -0.52], [0, -0.5, -0.86], 0.08, [0.22, -0.42, -0.66]),
+    l: free([-0.15, -0.02, -0.74], [0.15, 0.93, -0.33], [0.94, -0.15, -0.3], 0.15, [-0.34, -0.46, -0.58]),
   } satisfies Pose as Pose,
   follow: {
     ball: v([0.05, 0.14, -0.86]),
     // "collo di cigno": polso spezzato, dita verso il basso
-    r: free([0.07, 0.07, -0.88], [0, -0.55, -0.84], [0, -0.84, 0.55], 0.22, [0.17, -0.24, -0.55]),
-    l: free([-0.21, -0.11, -0.7], [0.15, 0.9, -0.4], [0.94, -0.15, -0.3], 0.25, [-0.33, -0.46, -0.46]),
+    r: free([0.07, 0.07, -0.88], [0, -0.55, -0.84], [0, -0.84, 0.55], 0.22, [0.22, -0.36, -0.68]),
+    l: free([-0.21, -0.11, -0.7], [0.15, 0.9, -0.4], [0.94, -0.15, -0.3], 0.25, [-0.36, -0.54, -0.54]),
   } satisfies Pose as Pose,
 };
 

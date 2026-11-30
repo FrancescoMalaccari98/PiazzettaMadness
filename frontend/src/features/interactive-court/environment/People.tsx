@@ -14,21 +14,16 @@ const SKIN = ["#e9b48c", "#c98f66", "#f1c7a4", "#a56e48"];
 const HAIR = ["#2a1c14", "#5b3a1e", "#151515", "#b88a4a", "#8d8d92"];
 const SHIRT = ["#ea6324", "#f4f1e8", "#19658c", "#c4333a", "#f2a71e", "#3f8a5c", "#2c3550", "#d86f9a"];
 
-// [x, z, posa] — ordinati per importanza: i livelli bassi tagliano la coda
+// [x, z, posa] — ordinati per importanza (i livelli bassi tagliano la coda):
+// i primi 6 coprono tutte e quattro le visuali
 const SPOTS: [number, number, Pose][] = [
-  // dietro il canestro lato strada
-  [-17.3, -3.6, "stand"], [-17.4, 3.4, "cheer"],
-  // lato bar
-  [17.7, -3, "sit"], [17.7, 3.3, "sit"],
-  // lati lunghi
-  [-3.9, -12.15, "sit"], [3.1, -12.15, "sit"], [-7.6, 12.15, "sit"], [4.1, 12.15, "sit"],
-  [-3.2, -12.15, "sit"], [0.2, 12, "stand"],
-  // bar e angoli
-  [20.5, 4.2, "sit"], [20.2, -1.7, "sit"], [21.2, 8, "stand"], [-8.8, -12.1, "stand"],
-  [-8.5, 12.15, "sit"], [9.5, 12, "cheer"], [-17.3, -6.4, "stand"], [8.6, -12, "stand"],
+  [-17.3, 3.4, "cheer"], [17.7, -3, "sit"], [-3.9, -12.15, "sit"], [3.1, 12.15, "sit"],
+  [17.7, 3.3, "sit"], [-4.1, 12.15, "stand"],
+  [-17.3, -3.6, "stand"], [-3.1, -12.15, "sit"], [3.4, -12.15, "sit"], [4.1, 12.15, "sit"],
+  [20.5, 4.4, "sit"], [-7.8, 12.15, "cheer"], [8.8, -12.1, "stand"], [21.2, 8, "stand"],
 ];
 
-const COUNT: Record<QualityLevel, number> = { high: 18, medium: 12, low: 6 };
+const COUNT: Record<QualityLevel, number> = { high: 14, medium: 10, low: 6 };
 
 function build(n: number): BufferGeometry {
   const b = new Bake();
