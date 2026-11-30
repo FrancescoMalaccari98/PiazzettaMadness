@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Rotate3d } from "lucide-react";
 
 const InstagramIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -54,6 +55,13 @@ export function Footer() {
 
           {/* Bottoni CTA */}
           <div className="flex flex-wrap gap-2 md:gap-3 shrink-0">
+            <Link
+              to="/campo"
+              className="inline-flex items-center gap-2 border-[3px] border-brand-bg text-brand-bg px-4 py-2.5 md:px-5 md:py-3 font-display uppercase text-xs md:text-sm tracking-widest hover:bg-brand-bg hover:text-white transition-colors"
+            >
+              <Rotate3d size={20} aria-hidden="true" />
+              Entra in Piazzetta 3D
+            </Link>
             <a
               href="https://www.instagram.com/piazzetta_madness/"
               target="_blank"

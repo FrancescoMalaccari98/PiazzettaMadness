@@ -1,62 +1,58 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 // Navigation, Footer, ScrollToTop e CookieBanner sono sempre visibili: importazione diretta.
 import { Navigation } from "./components/Navigation";
 import { Footer } from "./components/Footer";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { CookieBanner } from "./components/CookieBanner";
 
+// Home è importata direttamente: è sempre la prima pagina che l'utente vede,
+// quindi deve essere pronta subito senza aspettare un chunk separato.
 import { Home } from "./pages/Home";
-
-// Il campo 3D è la pagina d'ingresso (/). È lazy perché three.js pesa:
-// chi apre direttamente una pagina interna non lo scarica.
-const CourtLanding = lazy(() => import("./pages/CourtLanding").then(m => ({ default: m.CourtLanding })));
-const InteractiveCourt = lazy(() => import("./features/interactive-court/Experience"));
-function CampoRoute() {
-  const navigate = useNavigate();
-  return <InteractiveCourt onExit={(r) => navigate(r)} />;
-}
+// Esperienza 3D (overlay lazy sopra la Home alla prima visita, riapribile da /campo).
+import { useIntroGate, COURT_PATH } from "./features/interactive-court/IntroGate";
+import { pageImports } from "./features/interactive-court/routePreload";
 
 // Tutte le altre pagine sono lazy: vengono scaricate solo quando l'utente ci naviga,
 // riducendo il bundle iniziale di ~2MB (non minificati) / ~200KB in produzione.
-const Info = lazy(() => import("./pages/Info").then(m => ({ default: m.Info })));
-const Photos = lazy(() => import("./pages/Photos").then(m => ({ default: m.Photos })));
-const Stats = lazy(() => import("./pages/Stats").then(m => ({ default: m.Stats })));
-const Matches = lazy(() => import("./pages/Matches").then(m => ({ default: m.Matches })));
-const Staff = lazy(() => import("./pages/Staff").then(m => ({ default: m.Staff })));
-const Scoreboard = lazy(() => import("./pages/Scoreboard").then(m => ({ default: m.Scoreboard })));
-const Live = lazy(() => import("./pages/Live").then(m => ({ default: m.Live })));
-const Projection = lazy(() => import("./pages/Projection").then(m => ({ default: m.Projection })));
-const Privacy = lazy(() => import("./pages/Privacy").then(m => ({ default: m.Privacy })));
-const Sponsors = lazy(() => import("./pages/Sponsors").then(m => ({ default: m.Sponsors })));
-const PlayerDetail = lazy(() => import("./pages/PlayerDetail").then(m => ({ default: m.PlayerDetail })));
-const Players = lazy(() => import("./pages/Players").then(m => ({ default: m.Players })));
-const ThreePointContest = lazy(() => import("./pages/ThreePointContest").then(m => ({ default: m.ThreePointContest })));
-const Winners = lazy(() => import("./pages/Winners").then(m => ({ default: m.Winners })));
+// Gli import stanno in routePreload.ts, così l'esperienza 3D può precaricare la destinazione.
+const Info = lazy(() => pageImports.info().then(m => ({ default: m.Info })));
+const Photos = lazy(() => pageImports.photos().then(m => ({ default: m.Photos })));
+const Stats = lazy(() => pageImports.stats().then(m => ({ default: m.Stats })));
+const Matches = lazy(() => pageImports.matches().then(m => ({ default: m.Matches })));
+const Staff = lazy(() => pageImports.staff().then(m => ({ default: m.Staff })));
+const Scoreboard = lazy(() => pageImports.scoreboard().then(m => ({ default: m.Scoreboard })));
+const Live = lazy(() => pageImports.live().then(m => ({ default: m.Live })));
+const Projection = lazy(() => pageImports.projection().then(m => ({ default: m.Projection })));
+const Privacy = lazy(() => pageImports.privacy().then(m => ({ default: m.Privacy })));
+const Sponsors = lazy(() => pageImports.sponsors().then(m => ({ default: m.Sponsors })));
+const PlayerDetail = lazy(() => pageImports.playerDetail().then(m => ({ default: m.PlayerDetail })));
+const Players = lazy(() => pageImports.players().then(m => ({ default: m.Players })));
+const ThreePointContest = lazy(() => pageImports.threePoint().then(m => ({ default: m.ThreePointContest })));
+const Winners = lazy(() => pageImports.winners().then(m => ({ default: m.Winners })));
 
 export function App() {
   const location = useLocation();
   const isProjection = location.pathname === "/projection";
-  // Sul campo d'ingresso niente barra di navigazione né footer: c'è solo la scena.
-  const isCourt = location.pathname === "/" || location.pathname === "/campo";
-  const chrome = !isProjection && !isCourt;
+  // Con l'esperienza 3D aperta niente barra, footer né banner cookie: c'è solo la scena.
+  const court = useIntroGate();
+  const chrome = !isProjection && !court.active;
 
   return (
-    <div className="flex flex-col min-h-screen bg-brand-bg overflow-x-hidden">
-      {chrome && <ScrollToTop />}
+    <>
+    {/* inert: la pagina sotto l'overlay non è raggiungibile da tastiera/screen reader */}
+    <div className="flex flex-col min-h-screen bg-brand-bg overflow-x-hidden" inert={court.active}>
+      {!isProjection && <ScrollToTop />}
       {chrome && <Navigation />}
       <main className="flex-1">
         {/* Fallback trasparente: evita un flash bianco durante il download del chunk di pagina */}
-        <Suspense fallback={isCourt ? (
-          // Mentre si scarica il campo 3D: logo che pulsa, niente schermo vuoto
-          <div className="fixed inset-0 bg-[#1b2433] flex items-center justify-center">
-            <img src="/assets/logo.png" alt="" className="w-28 opacity-80 animate-pulse" />
-          </div>
-        ) : <div className="min-h-screen bg-brand-bg" />}>
+        <Suspense fallback={<div className="min-h-screen bg-brand-bg" />}>
           <Routes>
-            <Route path="/" element={<CourtLanding />} />
-            <Route path="/home" element={<Home />} />
-            <Route path="/campo" element={<CampoRoute />} />
+            <Route path="/" element={<Home />} />
+            {/* vecchio indirizzo del prototipo */}
+            <Route path="/home" element={<Navigate to="/" replace />} />
+            {/* la scena è l'overlay di useIntroGate */}
+            <Route path={COURT_PATH} element={null} />
             <Route path="/info" element={<Info />} />
             <Route path="/foto" element={<Photos />} />
             <Route path="/statistiche" element={<Stats />} />
@@ -87,9 +83,11 @@ export function App() {
         </Suspense>
       </main>
       {chrome && <Footer />}
-      {/* Il banner cookie non appare nella schermata di proiezione */}
-      {!isProjection && <CookieBanner />}
+      {/* Il banner cookie non appare in proiezione; sull'esperienza 3D compare dopo */}
+      {chrome && <CookieBanner />}
     </div>
+    {court.element}
+    </>
   );
 }
 

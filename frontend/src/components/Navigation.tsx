@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Rotate3d } from "lucide-react";
 import { cn } from "../lib/utils";
 
 type NavLink = {
@@ -34,7 +34,7 @@ const communitySubLinks = [
 ];
 
 const navLinks: NavLink[] = [
-  { name: "Home", path: "/home" },
+  { name: "Home", path: "/" },
   { name: "League", path: "/info", children: leagueSubLinks },
   { name: "Matches", path: "/match/calendario", children: matchSubLinks },
   { name: "Live", path: "/live", live: true },
@@ -73,7 +73,7 @@ export function Navigation() {
   const location = useLocation();
 
   const isPathActive = (path: string) => {
-    if (path === "/home") return location.pathname === "/home";
+    if (path === "/") return location.pathname === "/";
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
@@ -267,6 +267,17 @@ export function Navigation() {
               );
             })}
 
+            {/* Riapertura dell'esperienza 3D: discreta, solo icona + "3D" */}
+            <Link
+              to="/campo"
+              aria-label="Entra in Piazzetta 3D"
+              title="Entra in Piazzetta 3D"
+              className="flex items-center gap-1.5 text-zinc-300 hover:text-brand-orange transition-colors"
+            >
+              <Rotate3d className="w-4 h-4" aria-hidden="true" />
+              <span className="text-xs font-display uppercase tracking-widest">3D</span>
+            </Link>
+
             <a
               href="https://www.instagram.com/piazzetta_madness/"
               target="_blank"
@@ -362,6 +373,14 @@ export function Navigation() {
                 </Link>
               );
             })}
+            <Link
+              to="/campo"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 px-4 py-3 border-l-4 border-transparent text-zinc-400 hover:text-brand-orange transition-colors"
+            >
+              <Rotate3d className="w-[18px] h-[18px]" aria-hidden="true" />
+              <span className="font-display text-lg tracking-wider uppercase">Entra in Piazzetta 3D</span>
+            </Link>
             <a
               href="https://www.instagram.com/piazzetta_madness/"
               target="_blank"
