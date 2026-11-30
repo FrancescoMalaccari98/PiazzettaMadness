@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 // Navigation, Footer, ScrollToTop e CookieBanner sono sempre visibili: importazione diretta.
 import { Navigation } from "./components/Navigation";
 import { Footer } from "./components/Footer";
@@ -11,6 +11,11 @@ import { Home } from "./pages/Home";
 // Il campo 3D è la pagina d'ingresso (/). È lazy perché three.js pesa:
 // chi apre direttamente una pagina interna non lo scarica.
 const CourtLanding = lazy(() => import("./pages/CourtLanding").then(m => ({ default: m.CourtLanding })));
+const InteractiveCourt = lazy(() => import("./features/interactive-court/Experience"));
+function CampoRoute() {
+  const navigate = useNavigate();
+  return <InteractiveCourt onExit={(r) => navigate(r)} />;
+}
 
 // Tutte le altre pagine sono lazy: vengono scaricate solo quando l'utente ci naviga,
 // riducendo il bundle iniziale di ~2MB (non minificati) / ~200KB in produzione.
@@ -33,7 +38,7 @@ export function App() {
   const location = useLocation();
   const isProjection = location.pathname === "/projection";
   // Sul campo d'ingresso niente barra di navigazione né footer: c'è solo la scena.
-  const isCourt = location.pathname === "/";
+  const isCourt = location.pathname === "/" || location.pathname === "/campo";
   const chrome = !isProjection && !isCourt;
 
   return (
@@ -51,6 +56,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<CourtLanding />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/campo" element={<CampoRoute />} />
             <Route path="/info" element={<Info />} />
             <Route path="/foto" element={<Photos />} />
             <Route path="/statistiche" element={<Stats />} />
